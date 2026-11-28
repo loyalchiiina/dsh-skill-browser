@@ -1,5 +1,69 @@
 # Changelog
 
+## 2.2.54 (2026-11-28) — 环境卫生自检：把「重启后跑到对面客户端」变成可看见、可一键修
+
+> **用户口径（m01006 / m01030）**：「别人安装插件也得加固吧，你如何解决这个问题」→「按照你的建议来」。
+> **边界（先讲清楚）**：内核本身就是用 `DeepSeek Harness.exe` 加 `ELECTRON_RUN_AS_NODE=1` 当 Node 跑的（`official-main.js:24669 node: process.execPath`、`16161 desktopNodeEnvironment` 主动注入该变量），所以**从被污染的终端第一次启动**这一步，插件物理上管不到 —— 插件只有在内核起来之后才会被加载，Windows 也没有合法的「改别的进程环境变量」API。所以本轮做的是**能做的两件**：让插件自己可诊断（C）+ 把启动器方案写进文档（B）。
+>
+> **C · 插件自检 + 一键自愈**
+> - 新增 `envWarnings(info)`：检查 10 个会污染启动链的变量（`ELECTRON_RUN_AS_NODE` / `ELECTRON_NO_ATTACH_CONSOLE` / `ELECTRON_ENABLE_LOGGING` / `NODE_OPTIONS` / `NODE_ENV` / `DSH_HOME` / `DSH_PROFILE_DIR` / `DSH_PROFILE` / `DSH_DATA_DIR` / `DSH_DOCS_ROOT`），并额外检查「`DSH_HOME` 与 `DSH_PROFILE_DIR` 是否属于同一个数据根」。
+> - **判据只认「与实际不符」**：正常桌面端内核本来就带 `ELECTRON_RUN_AS_NODE=1`（由 Electron 主进程注入），`DSH_*` 与真实根一致 —— 这些一律不报。只有值指向别的数据根、或两个变量所属根互相矛盾时才提示。`ELECTRON_RUN_AS_NODE` 仅在「本进程不是 Electron 主进程的子进程」（`ppid<=0` 或 `ppid===自身`）时判 danger。
+> - 客户端：面板顶部黄色提示条（写着几个变量、分别是什么值）+ **「立即重启修复」** 按钮（先清空这些变量再拉起，等同干净启动）+ 收起/展开；头部新增 🧿 眼睛按钮，提示条收起后仍能叫回来；面板每次打开自动自检一次（`S.envChecked` 去重）。文案在 `lib/zh.js` 与 `client.js` 的 `UI_FALLBACK` 两处同步。
+> - `GET /restart-info` 现在带出 `info.env`；`POST /restart-app` 的响应带 `env` 与官方版专属 `warn`。
+> - **8 场景实测**（`verify254b.mjs`，静态复刻本文件里的判定函数）：正常官方内核 0 条 / 被 NEXT 拉起 2 条 warn / 双根矛盾 1 条 danger / 裸 node 全套污染 4 danger+1 warn / 空环境 0 条 / 空白值 0 条 / 大小写斜杠差异 0 条 / profile 名不符 1 条 —— **8/8 通过，单次判定 0~1ms**。
+>
+> **B · 文档**
+> - README 新增「⏻ 退出并重启」「🧪 环境卫生自检」「🖥 多客户端共存（防污染）」三节，含一份可直接抄的 `DSH-*.cmd` 加固启动器模板（先记录继承值 → 全部清空 → 显式指定本套数据根 → `start ""`），并写明「变量用 `set "X="` 清空」「文件里不能有圆括号注释」这两个会静默崩掉启动器的坑。
+> - README 的 API 表补 `GET /restart-info` 与 `POST /restart-app`。
+>
+> **生效方式**：面板 ⚡ 热重载（换掉宿主代码）→ Ctrl+Shift+R 硬刷新（换掉客户端面板）→ 之后每次打开面板自动自检。
+>
+> **已知边界**：提示条只能覆盖「插件已加载」之后能看到的变量；真正把事故挡在门外的是启动器。若你从别的客户端拉起的终端里启动本客户端，且没装启动器，第一次仍然可能跑偏 —— 那是操作系统层面的限制，不是插件能改的。
+
+## 2.2.53 (2026-11-28) — 配对硬门改成「通用判据 + 官方版专属提示」，社区版全兼容
+
+> **用户口径（m00968）**：「只做前面官方的配对就行了，因为社区版本不只有 next，为了确保别人安装也能正常重启，得有兼容性和通用性。」
+> **问题**：2.2.52 把 `.dsh-official ↔ 官方 exe`、`.dsh ↔ NEXT exe` 写成了硬编码白名单 —— 本机能用，但**任何别的 fork / 社区客户端都会被判成「错配」而拒绝重启**，等于把通用能力做成了本机特化。
+> **改法**：
+> 1. **拦不拦只看通用判据**：`exe 旁边必须有 resources\app.asar`。这是「这个 exe 能不能当桌面端跑」的客观判据，与客户端叫什么、装在哪、数据根叫什么都无关 —— 官方版、NEXT、任何 fork 一律成立。
+> 2. **官方版的污染提醒降级为「只提示不拦」**：仅当「数据根是 `.dsh-official` 而 exe 不在官方安装目录」时返回 `officialEnvMismatch` 文案随 `POST /restart-app` 的 `warn` 字段发出；社区版机器上该条件恒为 false，**天然不触发、零影响**。
+> **用例实测（静态复刻判定逻辑）**：官方配官方 → 允许；官方 exe + 被污染成 `.dsh` → 允许；NEXT 配 NEXT → 允许；社区 fork（任意 exe + 任意数据根）→ 允许（仅提示）；exe 旁无 `app.asar` → 拒绝。**只有真不可运行的那一种被拦。**
+
+## 2.2.52 (2026-11-28) — 「退出并重启」加环境消毒 + exe/数据根配对硬门
+
+> **用户实测（m00910）**：「这次是 next 这是我在他的对话要求他重启到你这都」。即用户在某一边的对话里触发重启，界面却落到另一套的数据根。
+> **根因（v2.2.51 漏掉的一半）**：`stage2.ps1` 里只清了 `ELECTRON_RUN_AS_NODE`，但 `Start-Process` 是**继承调用者环境**的 —— 如果这次内核是从另一套客户端的终端/它拉起的进程继承来的环境，`DSH_HOME` / `DSH_PROFILE_DIR` 会带着旧根的值，新进程就带着旧根起来；`ELECTRON_RUN_AS_NODE=1` 若漏清，Electron 还会当纯 Node 解释器跑完静默退出（窗口都不出来）。
+> **修法一（环境消毒 + 按目标重写）**：拉起前先 `Remove-Item Env:` 清掉 `ELECTRON_RUN_AS_NODE` / `ELECTRON_NO_ATTACH_CONSOLE` / `ELECTRON_ENABLE_LOGGING` / `NODE_OPTIONS` / `NODE_ENV` / `DSH_HOME` / `DSH_PROFILE_DIR` / `DSH_PROFILE` / `DSH_DATA_DIR` / `DSH_DOCS_ROOT` / `DSH_WEB_URL`，再按本插件零延迟认出的目标显式写回 `DSH_HOME` / `DSH_PROFILE` / `DSH_PROFILE_DIR` / `DSH_WEB_URL`；拉起后把实际生效的 `env:` 行写进 `restart.log` 便于事后对账。
+> **修法二（配对硬门）**：`desktopRestartInfo()` 新增 `pairMismatch` —— `.dsh-official` 数据根只允许配 `\Programs\DeepSeek Harness\` 的 exe，`.dsh` 只允许配 `DSH NEXT.exe`；错配时 `POST /restart-app` 直接返回 `{ok:false, error}` 并拒绝重启，绝不硬拉起一个跑错根的实例。
+> **验证**：`node --check` 全绿、无 BOM；静态抽取 `spawnDesktopRestart` 生成行逐一核对；配对校验四用例（官方配官方 / NEXT 配 NEXT / 官方 exe 配被污染成 `.dsh` 的根 / NEXT exe 配 `.dsh-official`）结果符合预期。
+
+## 2.2.51 (2026-11-28) — 修「退出并重启」认错数据根（双客户端同装场景）
+
+> **用户实测事故（m00704 / m00713）**：官方版与 DSH NEXT 同时装着，两边都有 `desktop` profile。点了「退出并重启」后界面切到了另一套的对话列表，看着像「又跑偏了」。
+> **根因（真身核对）**：`lib/index.js` 里 RESTART_LOG / RESTART_STAGE2 与 `restart-origin.json` 四处路径**写死 `~/.dsh`**，而 `desktopRestartInfo()` 依赖的 `DOCS_ROOT` **全文件只存在于 `typeof DOCS_ROOT === "string"` 判断里 = 永远是 undefined**（注释写了「顶层已有」但实际没有）。于是在官方版（数据根 `.dsh-official`）里只剩「按插件目录反查根」这一条路。
+> **修法**：新增 `envDataRoots()` / `envProfileDir()` / `ownDataRoot()` 三个零成本函数，改用内核自己写进环境变量的事实（子进程一律继承，实测 0~1ms）：
+> 1. `DSH_PROFILE_DIR` —— 本次内核真正加载的 profile 绝对路径（最权威）；
+> 2. `DSH_HOME` + `DSH_PROFILE` —— 数据根 + profile 名；
+> 3. 环境变量里的 `DATA_ROOT` / `DSH_DATA_DIR` / `DSH_DOCS_ROOT`；
+> 4. 最后才按「哪个 profile 里挂的正是本插件」目录反查（用 `import.meta.url` 纯字符串解析本文件真实目录，避免动态 import 的局部 import 冲突）。
+> 同时日志/脚本/origin 标记全部改落 `ownDataRoot()`，不再写死 `.dsh` —— 官方版下的重启记录不会再写进对面那套、排查时看不到自己。
+> **实测（4 场景）**：官方版环境 → 锁 `.dsh-official\profiles\desktop`（1ms）；NEXT 环境 → 锁 `.dsh\profiles\desktop`（0ms）；被污染环境（DSH_HOME 指向 `.dsh`）→ 如实跟随环境变量（0ms）；环境变量全无 → 目录反查兜底仍锁 `.dsh-official\profiles\desktop`（1ms）。四条全 PASS。
+> **仍然存在的边界**：如果某次启动 Electron 主进程时 `DSH_HOME` / `DSH_PROFILE_DIR` 被外部设成另一套的值（例如上轮那类「未消毒的启动」），插件会「如实跟随」那套环境 —— 它只保证「重启回到本次内核正在用的那份」，不猜「用户想要哪份」。
+
+## 2.2.50 (2026-11-27) — 新增「退出并重启」（对齐社区版 DSH NEXT 的右键菜单能力）
+
+> **需求来源**：用户 2026-11-27 指出社区版 DSH NEXT 右键菜单有「重新加载界面 / 退出并重启」，官方客户端缺后者；本插件已有 ⚡ 热重载（＝重新加载界面），本轮补齐「退出并重启」，并明确授权照抄其开源实现。
+> **追加修复（第二轮，用户实测反馈 m00429）**：①「重启后落到了 DSH NEXT 的 profile」——根因是重启时 `Start-Process` 不带参数＝默认数据根，本机同时装了官方版（`.dsh-official`）与 DSH NEXT（`.dsh`），两边都有名为 `desktop` 的 profile，不带参就会落到另一套。修法：重启时**必须带当前 profile 绝对路径**，该路径由 `desktopRestartInfo()` 零延迟算出 —— 优先用模块顶层的 `DOCS_ROOT`（＝本次内核真实数据根）拼 `profiles\<名>`，兜底按「哪个 `<根>\profiles\<名>\node_modules\dsh-skill-browser` 的 realpath 等于本插件目录」反查是哪一份；客户端在 `/restart-app` 的 body 里也带上 `profile` 做双保险。②「过程中不能有可见黑窗」——launcher 与 stage2 全部 `-WindowStyle Hidden` + `windowsHide:true`，Stage2 跑完在 `finally` 里自己 `Remove-Item` 删掉脚本，不留东西。
+> **第二轮又踩的坑（第三次实测纠正，务必记住）**：stage2 里**绝不能调 `$p.CloseMainWindow()`** —— 在「无窗口的隐藏 PowerShell」里它等窗口消息应答、隐藏进程没有窗口就**永远不返回**，整个脚本卡在第一行就停（日志只剩 `restart:` 首行，后面全无）。本轮改用 `$p.Kill()`（拿不到对象则 `Stop-Process -Force` 兜底），实测 3ms 干净利落、日志一路走完。另：WMI 的 `Invoke-CimMethod` 在冷 cmdlet 时有几秒偶发延迟，`pollStage2Launch` 除看 `stage2 pid=` 外，再加一条「日志出现 `restart: parent=` 即视为 stage2 已在跑」的兜底判据，避免客户端误报失败。
+>
+> **为什么不能 `process.exit()` 或直接 taskkill 内核**：官方桌面端把内核退出一律当致命故障——`app.asar/lib/main.js` 的 `child.once("close", code => …)` 无论退出码都调用 `this.fail()`，会弹「应用无法使用」恢复框；而 `app.relaunch()` / `quitWithoutConfirmation()` 都只在 Electron 主进程内部，没有给插件留 IPC 出口。
+> **实现（OS 层编排，参考 `foreee/dsh-app-restart` 与 `taoziliyouchong/dsh-reload-buttons`，均 MIT）**：宿主新增 `GET /restart-info`（能否重启 + 原因 + exe/PID 事实）与 `POST /restart-app`（写一份 `restart-stage2.ps1`，用 WMI `Win32_Process.Create` 交给 `WmiPrvSE` 托管，**确认接管之后**才回包）。脚本顺序：`$p.Kill()` 强杀 Electron 主进程（**不用 `CloseMainWindow()` —— 隐藏 PowerShell 里它会永久卡死；也不用 taskkill**）→ 轮询最长 20s 等它消失（超时 `Stop-Process -Force` 兜底）→ 等内核消失（超时兜底强杀）→ 等端口释放（最长 20s）→ 清 `ELECTRON_RUN_AS_NODE` → `Start-Process -ArgumentList @('<当前 profile 绝对路径>')` 拉起同一个 exe（**带上 profile，保证回到同一份**）。全程记 `~/.dsh/data/dsh-skill-browser/restart.log`；stage2 脚本在 `finally` 里自删。
+> **三条实测否决的写法（别再试）**：① `spawn(..., { detached: true })`（带不带 `windowsHide` 都一样）在 Windows 上会让 powershell 秒退、脚本一行都不执行；② 普通 spawn 起的 powershell 与父共享隐藏控制台，内核被 `TerminateProcess` 时它收到 CTRL_CLOSE 被连坐杀掉；③ `taskkill` 在「`Start-Process` 拉起的无控制台 powershell」里会挂死（实测进程 `HasExited=False` 卡住不返回）。因此改用 WMI 脱钩（父级＝`WmiPrvSE`，与内核无血缘）＋纯 PowerShell 原生命令；WMI 创建进程不继承环境变量，所以 PID / 路径全部字面量内联进脚本，脚本带 UTF-8 BOM 存盘（PS 5.1 的 `-File` 读无 BOM 的 UTF-8 会按 ANSI 解析）。
+> **界面**：顶栏工具条在 ⚡ 之后新增「⏻ 退出并重启」按钮（`DSB_ICONS.power`），点击先 `window.confirm` 二次确认；环境不支持时（终端里的 `dsh web` 没有界面壳）按钮自动收起并红 toast 说明原因。
+> **已知边界**：① 有任务在跑时主进程 `before-quit` 会弹系统确认框，需手动点确认；② 仅 Windows 打包桌面端可用（`process.versions.electron` 且 exe 旁存在 `resources\app.asar`）；③ 若确认框被取消，stage2 等满 20s 后会强杀主进程（进程内任务会丢，但不会出现「应用无法使用」恢复框）。
+> **验证**：假 PID 全链路实测（`E:\DSH\tmp\ref-restart\test6.mjs`）——`wmi spawned stage2 pid=…` → `restart: parent=… host=… port=…` → `parent force-killed` → `host force-killed` → `relaunched`，五个假进程全部按预期消失，无残留 stage2 进程；内核在 WMI 确认后立即被 SIGKILL 也不影响后续重启。
+> 生效方式：宿主半 `lib/index.js` + 客户端半 `lib/client.js` 都改了 → **彻底退出 DSH 客户端再启动**。
+
 ## 2.2.49 (2026-11-25) — 会话栏列出已注入 MCP 的彩色胶囊（悬停看详情）
 
 > **追加修复（同版本）**：MCP 页总开关（全部 MCP N 项）点击后不自动刷新、滑块停在旧状态的 bug。

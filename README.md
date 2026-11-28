@@ -133,6 +133,60 @@ DeepSeek Harness（DSH）桌面端 / 网页端插件：右下角一个「技」�
 - **自动巡检**：面板打开后会在后台自检一次，结果按包名缓存在 `localStorage` 的 `dsh-upd-last-dsh-skill-browser` 里，**有效期 6 小时**，过期才真的发请求；有新版直接把红点挂到按钮上，不需要你手点。巡检每 10 分钟扫一遍面板上所有带 `data-dsh-upd` 的按钮。
 - **与其它插件一致**：`dsh-browser-hub` / `dsh-todo-float-ball` 等复用同一套全局委托 `window.__dshUpdClick`，四态文案与红点规则完全相同；设置页的「插件版本」块还列了作者的其它插件（含图片灯箱），在那里也能对任意一款点 ↑ 更新。
 
+### ⏻ 退出并重启（v2.2.50 起）
+
+面板头部 ⚡ **热重载** 右边多了一枚 **⏻ 电源图标**，作用和社区版（DSH NEXT）右键菜单里的「退出并重启」一样：
+
+- **不用手动关窗**：点一下 → 面板提示「正在退出并重启…」→ 客户端真的退出 → 约 5~15 秒后自己重新拉起来，回到**同一个 profile**。
+- **不弹黑窗**：整个编排在隐藏的 PowerShell 里做，跑完脚本自己删掉，任务管理器里看不到遗留窗口。
+- **为什么不能「让宿主自己退出」**：桌面端壳把内核自己退出一律当致命故障（`main.js` 的 `child.once("close")` 不论退出码都走 fail → 弹「应用无法使用」），所以插件必须在 **OS 层**编排：先关 Electron 主进程（界面壳），内核收到 IPC 断开后走自己的优雅收尾，再由一个与它**没有血缘关系**的脚本把 exe 拉起来。脚本用 WMI `Win32_Process.Create` 启动（父进程是 `WmiPrvSE`），内核被强杀也不会连带把它杀掉。
+- **profile 不会跑偏**：插件在按钮路径里**零延迟**定位自己装在哪个 profile（`DSH_PROFILE_DIR` → `DSH_HOME`+`DSH_PROFILE` → 目录反查，全部 0~4ms），并把 profile 绝对路径作为参数传给新进程；重启前会先清掉一批会污染子进程的环境变量，再把正确的根重新写回去。
+
+### 🧪 环境卫生自检（v2.2.54 起）
+
+同一台机器上装了多套 DSH（官方版 + 社区版 + 各种 fork）时，最容易出的事故是：**从另一套客户端拉起的终端里启动本客户端，把对面的环境变量一起继承过来** —— 于是数据根串了、profile 加载成对面的、甚至 Electron 应用静默退出（`ELECTRON_RUN_AS_NODE=1` 会让它按纯 Node 解释器跑，无窗口、无崩溃日志）。
+
+面板现在会自检这件事：
+
+- 每次打开面板自动检测一次，命中就在顶部出现一条黄色 **「环境变量被污染」** 提示条，写明**几个变量、分别是什么值**，右侧给 **「立即重启修复」** 按钮（插件会先清空这些变量再拉起，等同于一次干净启动）。不想修可以点 **收起**，头部 🧿 眼睛图标随时能把它叫回来。
+- **判据只认「与实际不符」**：正常情况下内核本来就带着 `ELECTRON_RUN_AS_NODE=1`（由 Electron 主进程注入，这是官方设计），`DSH_HOME` / `DSH_PROFILE_DIR` 与真实根一致 —— 这些**一条都不会报**。只有值指向别的数据根、或者 `DSH_HOME` 与 `DSH_PROFILE_DIR` 所属根互相矛盾时才提示。8 种场景（正常 / 被别的客户端拉起 / 双根矛盾 / 裸 node 全套污染 / 空环境 / 空白值 / 大小写斜杠差异 / profile 名不符）已逐条实测。
+- **为什么不自动改**：Windows 没有合法的「改别的进程环境变量」API，插件又只能在本进程里加载 —— 所以「第一次从被污染终端启动」这一步插件物理上管不到。真正一劳永逸的做法是**用启动器启动**（见下面「多客户端共存」）。
+
+### 🖥 多客户端共存（防污染）
+
+一台机器装多套 DSH 时，请给每套客户端配一个**自己的启动器**（`DSH-*.cmd`），并且**必须从启动器启动**，不要从另一套客户端拉起的终端里直接敲 exe。最小可用模板（与作者本机在用的加固启动器同一思路）：
+
+```bat
+@echo off
+setlocal
+set "EXE=%LOCALAPPDATA%\Programs\DeepSeek Harness\DeepSeek Harness.exe"
+set "HOME_DIR=%USERPROFILE%\.dsh-official"
+
+rem 1) 先把继承来的变量写进日志，便于事后溯源（这一步能救你）
+if not exist "%HOME_DIR%\logs" mkdir "%HOME_DIR%\logs"
+>>"%HOME_DIR%\logs\launcher.log" echo [%DATE% %TIME%] inherited: RUN_AS_NODE=[%ELECTRON_RUN_AS_NODE%] DSH_HOME=[%DSH_HOME%] PROFILE_DIR=[%DSH_PROFILE_DIR%]
+
+rem 2) 清掉所有可能污染的环境变量（多套客户端互相拉起的元凶）
+set "ELECTRON_RUN_AS_NODE="
+set "ELECTRON_NO_ATTACH_CONSOLE="
+set "ELECTRON_ENABLE_LOGGING="
+set "NODE_OPTIONS="
+set "DSH_HOME="
+set "DSH_PROFILE_DIR="
+set "DSH_PROFILE="
+set "DSH_DATA_DIR="
+set "DSH_DOCS_ROOT="
+
+rem 3) 显式指定本套客户端的数据根
+set "DSH_HOME=%HOME_DIR%"
+set "DSH_PROFILE=desktop"
+
+start "" "%EXE%"
+endlocal
+```
+
+要点：① 变量必须用 `set "X="` 清空（`set X=` 中间不能有空格）；② 文件里**不要出现圆括号注释**（`REM (xxx)` 会让 cmd.exe 静默崩掉整个启动器）；③ 启动器日志里 `RUN_AS_NODE=[1]` 就等于「污染又回来了」。
+
 ### ⚙ DSH 设置页「悬浮球导航」分区（本插件提供）
 
 - 🧩 技能球 / 🔤 字体球 / 📋 Todo 球三球**显隐开关**（未安装的自动标注）
@@ -177,6 +231,8 @@ pnpm add dsh-skill-browser
 | `GET /dsh-skill-browser/health` | 健康检查（含 root 与识别来源） |
 | `GET /dsh-skill-browser/rev` | 当前加载代号与版本（热重载探针） |
 | `POST /dsh-skill-browser/reload` | 热重载 host 半代码，返回新代号 |
+| `GET /dsh-skill-browser/restart-info` | 重启能力探测：是否打包桌面端、profile 绝对路径、环境自检结果（`env.items`）、重启日志路径 |
+| `POST /dsh-skill-browser/restart-app` | 退出并重启（OS 层编排：关壳 → 等内核收尾 → 消毒后重新拉起），body 可带 `port` / `profile` |
 | `GET/POST /dsh-skill-browser/config` | 读取/保存运行时配置（skillsDir、ledgerEnabled） |
 | `GET /dsh-skill-browser/skills[?refresh=1]` | 全量技能清单（含 `version`）+ 分类元数据 + 总数 |
 | `GET /dsh-skill-browser/skill?dir=<name>` | 读取某技能 SKILL.md 全文 |
