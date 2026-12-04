@@ -1,8 +1,8 @@
 # dsh-skill-browser 🧩 技能浏览器
 
-> **功能描述**：技能与 MCP 浏览器：一个悬浮球四个页面 + 右上角 ? 快速上手帮助入口。技能浏览（系统目录选库、两级分类加自定义分组、树状/平铺、手动/关键词/AI 分组且只发元数据、搜索、单卡或全库启停并自动备份）、调用台账（次数/成功率/趋势/排行）、会话栏列出已注入 MCP 的彩色胶囊（悬停看详情）、MCP（真实 loader 配置与 Fiber 状态、工具与调用统计、启停即时跟随/重连/卸载/导出，并扫描未配置服务器做 AI 修复）、市场 · MCP 市场（官方 Registry + 29 条精选免费目录、19 大类平铺分类、网格/列表双模式、一键安装/卸载、仅免费筛选，与 MCP 页双向即时同步）、右上角 ? 快速上手（9 步，点击展开/再点收起）；面板重绘不跳顶且关闭后记住上次滚动位置，卡片每行列数技能 3~6、MCP 3~5、市场 3~6。130 款皮肤在三颗悬浮球间同步。适配 DSH 内核 0.2.2-rc.1。
+> **功能描述**：技能与 MCP 浏览器：一个悬浮球四个页面 + 右上角 ? 快速上手帮助入口。技能浏览（系统目录选库、两级分类加自定义分组、树状/平铺、手动/关键词/AI 分组且只发元数据、搜索、单卡或全库启停并自动备份）、调用台账（次数/成功率/趋势/排行）、会话栏列出已注入 MCP 的彩色胶囊（悬停看详情）、MCP（真实 loader 配置与 Fiber 状态、工具与调用统计、启停即时跟随/重连/卸载/导出，并扫描未配置服务器做 AI 修复）、市场 · MCP 市场（官方 Registry + 29 条精选免费目录、19 大类平铺分类、网格/列表双模式、一键安装/卸载、仅免费筛选，与 MCP 页双向即时同步）、右上角 ? 快速上手（9 步，点击展开/再点收起）；面板重绘不跳顶且关闭后记住上次滚动位置，卡片每行列数技能 3~6、MCP 3~5、市场 3~6。130 款皮肤在三颗悬浮球间同步。适配 DSH 内核 0.2.3-alpha.2。
 >
-> **English**: Skills and MCP browser behind one floating ball with four tabs plus a ? help entry at top right: Skills (native folder picker, two-level categories plus custom groups, tree or flat view, manual, keyword and AI grouping on metadata only, search, and per-card or whole-library enable/disable with timestamped backups), Call Ledger (counts, success rate, trend, ranking), colored capsules in the session bar for injected MCP servers (hover for details), MCP (live loader config, real Fiber states, per-server tools and call stats, instant enable/disable follow, reconnect, uninstall, export to mcpServers JSON, plus scan-and-AI-fix for unconfigured servers), Market (MCP market: official Registry plus a curated free catalog, 19 categories in flat mode, grid or list layout, one-click install/uninstall, free-only filter, two-way instant sync with the MCP tab) and a ? Quick Start help entry (9 steps, click to expand and collapse). The panel never jumps back to the top on redraw and restores its scroll position when reopened. 130 skins sync across the three balls. Adapts DSH kernel 0.2.2-rc.1.
+> **English**: Skills and MCP browser behind one floating ball with four tabs plus a ? help entry at top right: Skills (native folder picker, two-level categories plus custom groups, tree or flat view, manual, keyword and AI grouping on metadata only, search, and per-card or whole-library enable/disable with timestamped backups), Call Ledger (counts, success rate, trend, ranking), colored capsules in the session bar for injected MCP servers (hover for details), MCP (live loader config, real Fiber states, per-server tools and call stats, instant enable/disable follow, reconnect, uninstall, export to mcpServers JSON, plus scan-and-AI-fix for unconfigured servers), Market (MCP market: official Registry plus a curated free catalog, 19 categories in flat mode, grid or list layout, one-click install/uninstall, free-only filter, two-way instant sync with the MCP tab) and a ? Quick Start help entry (9 steps, click to expand and collapse). The panel never jumps back to the top on redraw and restores its scroll position when reopened. 130 skins sync across the three balls. Adapts DSH kernel 0.2.3-alpha.2.
 
 
 **把技能库变成看得见、搜得到、管得住的资产。**
@@ -217,7 +217,7 @@ pnpm add dsh-skill-browser
 
 ## 适配版本
 
-- DSH 内核（`@deepseek-ai/dsh`）：**0.2.2-rc.1**（`package.json` 的 `engines.dsh` 已声明 `>=0.1.7-rc.1`）
+- DSH 内核（`@deepseek-ai/dsh`）：**0.2.3-alpha.2**（`package.json` 的 `engines.dsh` 已声明 `>=0.1.7-rc.1`）
 - DSH 桌面端：**2.0.20-next**（DSH NEXT）
 - Node.js：`^22.19.0 || >=24.0.0`
 - 已在上述版本实测通过；低版本 `0.1.7-rc.1` 及以上兼容。

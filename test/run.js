@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
-var root = process.argv[2] || join(homedir(), ".dsh", "skills");
+var root = process.argv[2] || join(homedir(), ".dsh-official", "skills");
 if (!existsSync(root)) {
   console.error("skill root not found: " + root);
   process.exit(1);
