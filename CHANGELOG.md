@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.1 (2026-12-05) — 修复「重启」按钮弹黑窗
+
+> **用户反馈**：点面板里的「重启」按钮会弹出黑色控制台窗口。
+
+- **黑窗根因**：重启脚本用 `Invoke-CimMethod … Win32_Process Create` 只传 `CommandLine`，WMI 建进程时先给一个**新控制台窗口**，而 `-WindowStyle Hidden` 要等 PowerShell 起来解析参数后才生效，窗口在那之前已闪出。
+- **修复**：改用经典三参 `([WMIClass]'Win32_Process').Create(inner, $null, $startup)` + `$startup.ShowWindow = 0`（SW_HIDE），窗口从创建那一刻就不显示。
+- **附带加固**：拉起命令在「无附加参数」时不再生成 `-ArgumentList @()`（PowerShell 会把空数组当 null 做参数校验并抛错），改为按需拼 `argClause`，避免个别场景重启后不自动回来。
+
 ## 2.3.0 (2026-12-04) — 左侧栏常驻入口「技能与MCP」：整页复用四 Tab + 悬浮球总开关
 
 > **用户需求（m00001 / m00292 / m00308）**：把「我的插件技能」与「MCP 浏览器」除了悬浮球之外，再加一个左侧栏入口也能看；该界面内能控制悬浮球显隐。效果图随发布附上（m01023 / m01116）。
