@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.2 (2026-12-06) — 环境提示条不再按「变量存在」报红；持久变量可一键清除
+
+> **用户反馈**：技能浏览器顶部一直提示「本进程继承了 1 个不该带的变量（NODE_OPTIONS）」，点「立即重启修复」重启后照样出现，反复重启也没用，容易让人以为插件坏了。
+
+- **误报根因**：v2.2.54 的自检对 `NODE_OPTIONS` 采用「存在即危险」判据。本机该值只是 `--max-http-header-size=131072`（调大 HTTP 头上限），并不改变启动行为，属正常调参。现改为**按值分级**：只有出现 `--require` / `-r` / `--import` / `--loader` / `--experimental-*` / `--inspect*` 这类会改启动行为的 flag 才告警，纯调参静默放行。
+- **重启无效根因**：该变量真身在 `HKCU\Environment`（Windows 用户级持久环境变量）。插件原来的「重启修复」只清当前进程的副本，新进程仍从资源管理器继承持久值，所以每次重启都复发。现在自检会同时探测 `HKCU\Environment` 与 `HKLM\…\Session Manager\Environment`，标明「持久·用户级 / 持久·机器级 / 持久·用户+机器」，这类情况按钮改为「删除持久变量并重启」。
+- **新增清除通道**：`POST /restart-app` 接受 `purge` 名单（白名单只认插件自检的变量名，不接受任意注册表键名），先 `reg delete HKCU\Environment` 删持久值、复查确实消失，再执行原有的隐藏窗口重启；机器级（HKLM）删不掉会如实回报「需管理员」，不会假装成功。
+- **安全**：删除前弹确认框，列出将删除的变量名；删除可随时手动加回；只影响用户级、不改系统级与其它进程。
+- **版本修正**：宿主 `VERSION` 常量此前停留在 2.2.54，与包版本不一致，本版一并校正为 2.3.2。
+- **适配内核**：已在 DSH 内核 **0.2.3-alpha.4**（官方桌面端，数据根 `~/.dsh-official`）实测通过；`engines.dsh` 保持 `>=0.1.7-rc.1`。
+
 ## 2.3.1 (2026-12-05) — 修复「重启」按钮弹黑窗
 
 > **用户反馈**：点面板里的「重启」按钮会弹出黑色控制台窗口。
@@ -79,7 +90,7 @@
 > **三条实测否决的写法（别再试）**：① `spawn(..., { detached: true })`（带不带 `windowsHide` 都一样）在 Windows 上会让 powershell 秒退、脚本一行都不执行；② 普通 spawn 起的 powershell 与父共享隐藏控制台，内核被 `TerminateProcess` 时它收到 CTRL_CLOSE 被连坐杀掉；③ `taskkill` 在「`Start-Process` 拉起的无控制台 powershell」里会挂死（实测进程 `HasExited=False` 卡住不返回）。因此改用 WMI 脱钩（父级＝`WmiPrvSE`，与内核无血缘）＋纯 PowerShell 原生命令；WMI 创建进程不继承环境变量，所以 PID / 路径全部字面量内联进脚本，脚本带 UTF-8 BOM 存盘（PS 5.1 的 `-File` 读无 BOM 的 UTF-8 会按 ANSI 解析）。
 > **界面**：顶栏工具条在 ⚡ 之后新增「⏻ 退出并重启」按钮（`DSB_ICONS.power`），点击先 `window.confirm` 二次确认；环境不支持时（终端里的 `dsh web` 没有界面壳）按钮自动收起并红 toast 说明原因。
 > **已知边界**：① 有任务在跑时主进程 `before-quit` 会弹系统确认框，需手动点确认；② 仅 Windows 打包桌面端可用（`process.versions.electron` 且 exe 旁存在 `resources\app.asar`）；③ 若确认框被取消，stage2 等满 20s 后会强杀主进程（进程内任务会丢，但不会出现「应用无法使用」恢复框）。
-> **验证**：假 PID 全链路实测（`E:\DSH\tmp\ref-restart\test6.mjs`）——`wmi spawned stage2 pid=…` → `restart: parent=… host=… port=…` → `parent force-killed` → `host force-killed` → `relaunched`，五个假进程全部按预期消失，无残留 stage2 进程；内核在 WMI 确认后立即被 SIGKILL 也不影响后续重启。
+> **验证**：假 PID 全链路实测（本机临时目录的 `test6.mjs` 脚本）——`wmi spawned stage2 pid=…` → `restart: parent=… host=… port=…` → `parent force-killed` → `host force-killed` → `relaunched`，五个假进程全部按预期消失，无残留 stage2 进程；内核在 WMI 确认后立即被 SIGKILL 也不影响后续重启。
 > 生效方式：宿主半 `lib/index.js` + 客户端半 `lib/client.js` 都改了 → **彻底退出 DSH 客户端再启动**。
 
 ## 2.2.49 (2026-11-25) — 会话栏列出已注入 MCP 的彩色胶囊（悬停看详情）

@@ -1,8 +1,8 @@
 # dsh-skill-browser 🧩 技能浏览器
 
-> **功能描述**：技能与 MCP 浏览器：一个悬浮球四个页面 + 右上角 ? 快速上手帮助入口。技能浏览（系统目录选库、两级分类加自定义分组、树状/平铺、手动/关键词/AI 分组且只发元数据、搜索、单卡或全库启停并自动备份）、调用台账（次数/成功率/趋势/排行）、会话栏列出已注入 MCP 的彩色胶囊（悬停看详情）、MCP（真实 loader 配置与 Fiber 状态、工具与调用统计、启停即时跟随/重连/卸载/导出，并扫描未配置服务器做 AI 修复）、市场 · MCP 市场（官方 Registry + 29 条精选免费目录、19 大类平铺分类、网格/列表双模式、一键安装/卸载、仅免费筛选，与 MCP 页双向即时同步）、右上角 ? 快速上手（9 步，点击展开/再点收起）；面板重绘不跳顶且关闭后记住上次滚动位置，卡片每行列数技能 3~6、MCP 3~5、市场 3~6。130 款皮肤在三颗悬浮球间同步。适配 DSH 内核 0.2.3-alpha.2。
+> **功能描述**：技能与 MCP 浏览器：一个悬浮球四个页面 + 右上角 ? 快速上手帮助入口。技能浏览（系统目录选库、两级分类加自定义分组、树状/平铺、手动/关键词/AI 分组且只发元数据、搜索、单卡或全库启停并自动备份）、调用台账（次数/成功率/趋势/排行）、会话栏列出已注入 MCP 的彩色胶囊（悬停看详情）、MCP（真实 loader 配置与 Fiber 状态、工具与调用统计、启停即时跟随/重连/卸载/导出，并扫描未配置服务器做 AI 修复）、市场 · MCP 市场（官方 Registry + 29 条精选免费目录、19 大类平铺分类、网格/列表双模式、一键安装/卸载、仅免费筛选，与 MCP 页双向即时同步）、右上角 ? 快速上手（9 步，点击展开/再点收起）；面板重绘不跳顶且关闭后记住上次滚动位置，卡片每行列数技能 3~6、MCP 3~5、市场 3~6。130 款皮肤在三颗悬浮球间同步。适配 DSH 内核 0.2.3-alpha.4。
 >
-> **English**: Skills and MCP browser behind one floating ball with four tabs plus a ? help entry at top right: Skills (native folder picker, two-level categories plus custom groups, tree or flat view, manual, keyword and AI grouping on metadata only, search, and per-card or whole-library enable/disable with timestamped backups), Call Ledger (counts, success rate, trend, ranking), colored capsules in the session bar for injected MCP servers (hover for details), MCP (live loader config, real Fiber states, per-server tools and call stats, instant enable/disable follow, reconnect, uninstall, export to mcpServers JSON, plus scan-and-AI-fix for unconfigured servers), Market (MCP market: official Registry plus a curated free catalog, 19 categories in flat mode, grid or list layout, one-click install/uninstall, free-only filter, two-way instant sync with the MCP tab) and a ? Quick Start help entry (9 steps, click to expand and collapse). The panel never jumps back to the top on redraw and restores its scroll position when reopened. 130 skins sync across the three balls. Adapts DSH kernel 0.2.3-alpha.2.
+> **English**: Skills and MCP browser behind one floating ball with four tabs plus a ? help entry at top right: Skills (native folder picker, two-level categories plus custom groups, tree or flat view, manual, keyword and AI grouping on metadata only, search, and per-card or whole-library enable/disable with timestamped backups), Call Ledger (counts, success rate, trend, ranking), colored capsules in the session bar for injected MCP servers (hover for details), MCP (live loader config, real Fiber states, per-server tools and call stats, instant enable/disable follow, reconnect, uninstall, export to mcpServers JSON, plus scan-and-AI-fix for unconfigured servers), Market (MCP market: official Registry plus a curated free catalog, 19 categories in flat mode, grid or list layout, one-click install/uninstall, free-only filter, two-way instant sync with the MCP tab) and a ? Quick Start help entry (9 steps, click to expand and collapse). The panel never jumps back to the top on redraw and restores its scroll position when reopened. 130 skins sync across the three balls. Adapts DSH kernel 0.2.3-alpha.4.
 
 
 **把技能库变成看得见、搜得到、管得住的资产。**
@@ -142,14 +142,14 @@ DeepSeek Harness（DSH）桌面端 / 网页端插件：右下角一个「技」�
 - **为什么不能「让宿主自己退出」**：桌面端壳把内核自己退出一律当致命故障（`main.js` 的 `child.once("close")` 不论退出码都走 fail → 弹「应用无法使用」），所以插件必须在 **OS 层**编排：先关 Electron 主进程（界面壳），内核收到 IPC 断开后走自己的优雅收尾，再由一个与它**没有血缘关系**的脚本把 exe 拉起来。脚本用 WMI `Win32_Process.Create` 启动（父进程是 `WmiPrvSE`），内核被强杀也不会连带把它杀掉。
 - **profile 不会跑偏**：插件在按钮路径里**零延迟**定位自己装在哪个 profile（`DSH_PROFILE_DIR` → `DSH_HOME`+`DSH_PROFILE` → 目录反查，全部 0~4ms），并把 profile 绝对路径作为参数传给新进程；重启前会先清掉一批会污染子进程的环境变量，再把正确的根重新写回去。
 
-### 🧪 环境卫生自检（v2.2.54 起）
+### 🧪 环境卫生自检（v2.2.54 起，v2.3.2 增强）
 
 同一台机器上装了多套 DSH（官方版 + 社区版 + 各种 fork）时，最容易出的事故是：**从另一套客户端拉起的终端里启动本客户端，把对面的环境变量一起继承过来** —— 于是数据根串了、profile 加载成对面的、甚至 Electron 应用静默退出（`ELECTRON_RUN_AS_NODE=1` 会让它按纯 Node 解释器跑，无窗口、无崩溃日志）。
 
 面板现在会自检这件事：
 
-- 每次打开面板自动检测一次，命中就在顶部出现一条黄色 **「环境变量被污染」** 提示条，写明**几个变量、分别是什么值**，右侧给 **「立即重启修复」** 按钮（插件会先清空这些变量再拉起，等同于一次干净启动）。不想修可以点 **收起**，头部 🧿 眼睛图标随时能把它叫回来。
-- **判据只认「与实际不符」**：正常情况下内核本来就带着 `ELECTRON_RUN_AS_NODE=1`（由 Electron 主进程注入，这是官方设计），`DSH_HOME` / `DSH_PROFILE_DIR` 与真实根一致 —— 这些**一条都不会报**。只有值指向别的数据根、或者 `DSH_HOME` 与 `DSH_PROFILE_DIR` 所属根互相矛盾时才提示。8 种场景（正常 / 被别的客户端拉起 / 双根矛盾 / 裸 node 全套污染 / 空环境 / 空白值 / 大小写斜杠差异 / profile 名不符）已逐条实测。
+- 每次打开面板自动检测一次，命中就在顶部出现一条 **「环境变量被污染」** 提示条，写明**几个变量、分别是什么值**，右侧给修复按钮。插件会区分两种来源：**临时值**（只在拉起本进程的父级环境里）→「立即重启修复」，清空副本后重启即可；**持久值**（写在 `HKCU\Environment` / `HKLM\…\Session Manager\Environment`）→「删除持久变量并重启」，因为持久值不清、重启多少次都会从资源管理器继承回来（v2.3.2 新增，展开列表里标注「持久·用户级 / 持久·机器级 / 持久·用户+机器」）。不想修可以点 **收起**，头部 🧿 眼睛图标随时能把它叫回来。
+- **判据只认「与实际不符」**：正常情况下内核本来就带着 `ELECTRON_RUN_AS_NODE=1`（由 Electron 主进程注入，这是官方设计），`DSH_HOME` / `DSH_PROFILE_DIR` 与真实根一致 —— 这些**一条都不会报**。只有值指向别的数据根、或者 `DSH_HOME` 与 `DSH_PROFILE_DIR` 所属根互相矛盾时才提示。8 种场景（正常 / 被别的客户端拉起 / 双根矛盾 / 裸 node 全套污染 / 空环境 / 空白值 / 大小写斜杠差异 / profile 名不符）已逐条实测。`NODE_OPTIONS` 自 v2.3.2 起**按值分级**：只有 `--require` / `-r` / `--import` / `--loader` / `--experimental-*` / `--inspect*` 这类会改变启动行为的 flag 才报，`--max-http-header-size` 等纯调参静默放行。
 - **为什么不自动改**：Windows 没有合法的「改别的进程环境变量」API，插件又只能在本进程里加载 —— 所以「第一次从被污染终端启动」这一步插件物理上管不到。真正一劳永逸的做法是**用启动器启动**（见下面「多客户端共存」）。
 
 ### 🖥 多客户端共存（防污染）
@@ -199,28 +199,22 @@ endlocal
 
 ## 安装
 
-**方式一：DSH 插件市场 / npm（推荐）**
+**方式一：DSH 插件市场（推荐）**
 
-在 DSH 插件市场搜索 `dsh-skill-browser` 安装，或：
+在 DSH 插件市场搜索 `dsh-skill-browser` 安装。安装完成后**彻底退出 DSH 客户端再启动**（宿主无热重载），右下角出现 🧩 悬浮球；打开 ⚙ 设置选择你的技能库文件夹即可。
 
-```
-pnpm add dsh-skill-browser
-```
+**方式二：宿主插件管理器**
 
-并把 `"dsh-skill-browser"` 加入 profile 的 `dsh.profile.bundles` 数组，重启 DSH，右下角出现 🧩 悬浮球。
+用 DSH 宿主的 `plugin_manager` 工具 `install_bundle`，`target` 传本包的绝对目录。安装器会自动写入 profile 的 bundle 清单，不需要手工编辑 `package.json` / `cordis.patch.yml`，也不要在 profile 目录运行 `pnpm`。
 
-**方式二：本地目录安装（desktop profile）**
-
-1. 把本仓库完整复制到 `~/.dsh/profiles/desktop/node_modules/dsh-skill-browser`（真实目录，不要 junction/link）
-2. 在 `~/.dsh/profiles/desktop/package.json` 的 `dsh.profile.bundles` 数组加 `"dsh-skill-browser"`（**不要**加进 `dependencies`——本插件零 npm 依赖）
-3. 重启 DSH，右下角出现 🧩 悬浮球；打开 ⚙ 设置选择你的技能库文件夹即可
+> 开发调试同理：把仓库目录交给 `install_bundle`，不要手写 profile 配置。
 
 ## 适配版本
 
-- DSH 内核（`@deepseek-ai/dsh`）：**0.2.3-alpha.2**（`package.json` 的 `engines.dsh` 已声明 `>=0.1.7-rc.1`）
-- DSH 桌面端：**2.0.20-next**（DSH NEXT）
+- DSH 内核（`@deepseek-ai/dsh`）：**0.2.3-alpha.4**（`package.json` 的 `engines.dsh` 已声明 `>=0.1.7-rc.1`）
+- DSH 桌面端：官方版（数据根 `~/.dsh-official`）**0.2.3-alpha.4**
 - Node.js：`^22.19.0 || >=24.0.0`
-- 已在上述版本实测通过；低版本 `0.1.7-rc.1` 及以上兼容。
+- 已在上述版本实测通过。
 
 > ⚠️ **发布 24 小时内安装报错？** 这不是插件问题。DSH 桌面端内置供应链安全策略（minimumReleaseAge）：刚发布不到 24 小时的 npm 包会被 pnpm 拒绝安装（报错含 `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`）。**等一天再装即可**，无需任何配置。
 
