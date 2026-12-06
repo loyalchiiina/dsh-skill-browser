@@ -28,6 +28,7 @@
     "docs",
     "locale/*.json",
     "icon.svg",
+    "icon.png",
     "README-zh.md",
     "README-es.md",
     "README-pt.md",
