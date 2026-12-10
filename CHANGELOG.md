@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.3.4 (2026-12-10) — 切换对话后 MCP 列表跟随；热重载后注入状态保持
+
+> **用户反馈**：① 切换对话后，技能浏览器 MCP 页一直显示「继续任务补全缺失参数」那个旧对话，不跟随当前窗口；② 热重载/重启后注入开关不能保持。
+
+- **会话跟随（①）**：`dsbCurrentSessionRow()` 原来取「第一个主视图会话」，多窗口时永远命中旧会话。现在优先用内核 `uiSession.current.getSnapshot().key` 拿当前窗口真正的主会话；拿不到时回退按 `updatedAt` 取最新主视图会话（不再取第一个）。MCP 页签每次点开都重新拉取当前会话状态（不再因 `S.mcp.data` 已存在而跳过），并给 `loadSessionMcp()` 加请求序号，快速切换时旧响应不会覆盖新会话。
+- **热重载后注入保持（②）**：`_saveSessionAllowed()` 原来直接遍历内存表写盘，而热重载/重启后内存表是空的，任意一次开关保存都会把其他对话的记录全部冲掉（实测状态文件从两个会话缩成只剩一个）。现在写盘前先 `_loadSessionAllowed()` 合并磁盘已有条目，再按归档集合过滤后原子写回。
+- **热重载真正重建客户端 bundle**：`selfReload()` 通过 `ctx.get("clientModules").rebuilt()` 取重建后的 `clientRev`，`/rev` 一并返回；热重载后 `location.reload()` 能拿到新 bundle（此前 `/rev` 不含该字段，无法判断客户端是否更新）。
+- **清理**：移除临时诊断路由 `/debug-client-modules`。
+- **适配内核**：已在 DSH 内核 **0.2.3-alpha.4** 实测（reload gen 19→20，会话注入状态 ON KEPT）。
+
+## 2.3.3 (2026-12-10) — MCP 页三处修复：工具数全 0 / 本对话只显示 id / 注入开关重载丢失
+
+> **用户反馈**：①「本对话」只显示对话 id，认不出是哪个对话；②所有 MCP 都显示「0 个工具」；③不管注入开关是否打开，重载后全部关闭，应该保留重载/重启前的状态。
+
+- **工具数全 0 根因（②）**：DSH 0.2.3 的 `ToolsService` 已移除 `definitions()` / `schemas()`，改为 `getAll(scope?)`；插件旧代码取不到工具列表，恒返回空数组。另外 0.2.3 的 MCP 工具是 **on-demand**：具体工具不进工具注册表，只注册 `mcp__<server>__load_tools`，真实清单在其 `guidance.text()` 的目录里。修复：`safeToolSchemas()` 优先走 `tools.getAll()`（经 `ctx.get("tools")` 可选获取，不需要 inject）；新增 `pickCatalogTools()` 解析 loader 的 guidance 目录（`- name: summary` 每行一个），并排除 loader 自身。旧版内核仍走原 `definitions()`/`schemas()` 分支。
+- **本对话只显示 id（①）**：`dsbCurrentSessionId()` 只取 `SessionSummary.id`。新增 `dsbCurrentSessionRow()` / `dsbSessionLabel()`，优先显示内核 `displayTitle`（持久标题 / 项目名），无标题时回退 `cwd` 目录名，最后才回退短 id；标题过长省略显示，悬停可看完整 id，会话重命名后下次重绘自动更新。
+- **注入开关重载丢失（③）**：开关状态原来只存在内存 `Map`，进程重启即清空。新增 `mcp-session-state.json` 持久化（`~/.dsh-official/data/dsh-skill-browser/`，tmp+rename 原子写），开启/关闭立即落盘，`applySessionDefaults()` 与 `getSessionMcpState()` 首次访问时自动载入。新对话仍默认全关，用户明确开过的对话在重载/重启后保持原状态。
+- **工具数仍为 0 的第二层根因（②补）**：MCP 工具注册在**会话 scope**，`collectMcp()` 原来只在 root 工具服务里取，永远看不到；`/mcp/servers` 现按 `sessionId` 取 `agent.ctx.tools.getAll(agent)`，并用 `pickCatalogTools()` 解析 deferred loader 的 guidance 目录，卡片显示真实可注入工具数。
+- **状态文件防膨胀（③补）**：按用户要求，`mcp-session-state.json` 只记录**未归档**对话的开关；`_saveSessionAllowed()` 通过 `ctx.get("workspaceRegistry").archivedSessionIds` 过滤已归档会话，避免状态文件越积越大拖慢启动。归档会话在会话状态接口里也不再显示为「已启用」。
+- **未启动 MCP 的提示（②补2）**：没有注册任何工具的 MCP（服务未启动/启动失败/未连接）在卡片上显示「0 个工具 · 未启动」，悬停看详细原因，不再让人误以为是插件统计失败。
+- **适配内核**：已在 DSH 内核 **0.2.3-alpha.4** 实测。
+
 ## 2.3.2 (2026-12-06) — 环境提示条不再按「变量存在」报红；持久变量可一键清除
 
 > **用户反馈**：技能浏览器顶部一直提示「本进程继承了 1 个不该带的变量（NODE_OPTIONS）」，点「立即重启修复」重启后照样出现，反复重启也没用，容易让人以为插件坏了。
