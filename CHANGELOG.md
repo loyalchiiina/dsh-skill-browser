@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.6 (2026-12-16) — 设置面板「推荐 · 插件」区整体删除
+
+- **用户指令**：技能浏览器设置界面（齿轮 ⚙ 展开的 #dsb-settings）里那 5 张金边推荐卡全部删掉。
+- **删除**（lib/client.js）：
+  - #dsb-settings 内 5 张 .dsb-set-promo 卡（作者套件 / 技能与 MCP 浏览器 / 照片显示器 / 字体插件 / Todo 悬浮球），含其上的过期文案（14 个插件、5 个 Tab、下载数快照）。
+  - 仅服务这批卡的 CSS：.dsb-set-promo 5 行、.dsb-set-rec 2 行与 3 行皮肤语义变量覆盖、3 行 #dsb-settings 上的 data-ext-url 点击委托。
+  - 更新 uildCards 里一句指向旧广告区位置的过期注释。
+- **保留**：头部的「作者插件 / 插件版本」两页清单（那是独立功能，不在本次删除范围）；技能卡片上的 xt-url 委托（#dsb-cards 仍用）未动。
+- **验证**：
+ode --check 退出码 0；字符串级断言 dsb-set-promo / dsb-set-rec 残留 0、p-name 仅剩无关的 .dsb-mcp-name、#dsb-settings 仍以 </div> 正常闭合后接 #dsb-q。
+
 ## 2.3.5 (2026-12-16) — 「作者插件」清单补回 DeepSeek Web；按作者要求移除私有「技能守卫」
 
 > **用户反馈**：设置页「作者插件」里一直看不到 `dsh-deepseek-web-free`，问是不是一直没在。
