@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.2 (2026-12-16) — 修「插件版本」页只剩标题/副标题（检查按钮不见）+ 入口进入时闪一下悬浮面板
+
+> **用户反馈**：「插件版本怎么检查没按钮啊，此外检查下为什么有时候从入口点击进去会闪一下类似悬浮球展开的悬浮面板卡一下然后进到界面了什么原因」。
+
+- **根因 1**：切到快速上手 →「插件版本」后，mountPluginUpdateBlock() 建完整块（含「一键检查更新」按钮与 17 行版本表），末尾却无条件执行 sbPageApply(sbPageGet())；面板级页签仍存着 author，于是把 #dsb-pu-host 整块 display:none，只剩两行静态标题/副标题，异常又被 catch(e){} 吞掉，零报错。
+- **修法 1**：mountPluginUpdateBlock() 末尾仅在**不在**快速上手指南内（host.closest("#dsb-guide") 为空）时才 sbPageApply；并在 dsbGuideTab("version") 建完后强制 #dsb-pu-host 可见。
+- **根因 2**：从侧栏入口进入嵌入页时，ensurePanel() 走 openPanel()，先把面板按「球旁悬浮面板」构建、定位并显示，随后才被 ensureAttached() 搬进嵌入容器 —— 期间有 1~2 帧画在悬浮位置，形成「闪一下悬浮面板、卡一下」。
+- **修法 2**：ensurePanel() 取得/构建面板后先 visibility:hidden，由 ensureAttached() 完成嵌入 + place() 落位后 revealPanel() 显示；常驻巡检发现仍隐藏的面板也会自动恢复，杜绝卡在隐藏态。
+- **自检**：node --check 通过；4 处探针（hideUntilPlaced / revealPanel / puEl.style.display / closest 守卫）均在位；无 BOM。
+- **生效**：只改 lib/client.js → **Ctrl+Shift+R 硬刷新**。
+- **适配**：DSH 内核 **0.3.0-rc.2**（2026-12-16 实机验证；engines.dsh 保留 >=0.1.7-rc.1 以向后兼容）。
+
 ## 2.4.1 (2026-12-16) — 17 条作者插件描述按真实能力逐条重写（详细全面、扼要）
 
 > **用户指令**：「写进去，详细全面、扼要的写全」。
@@ -71,8 +83,8 @@
 - **删除**（lib/client.js）：
   - #dsb-settings 内 5 张 .dsb-set-promo 卡（作者套件 / 技能与 MCP 浏览器 / 照片显示器 / 字体插件 / Todo 悬浮球），含其上的过期文案（14 个插件、5 个 Tab、下载数快照）。
   - 仅服务这批卡的 CSS：.dsb-set-promo 5 行、.dsb-set-rec 2 行与 3 行皮肤语义变量覆盖、3 行 #dsb-settings 上的 data-ext-url 点击委托。
-  - 更新 uildCards 里一句指向旧广告区位置的过期注释。
-- **保留**：头部的「作者插件 / 插件版本」两页清单（那是独立功能，不在本次删除范围）；技能卡片上的 xt-url 委托（#dsb-cards 仍用）未动。
+  - 更新 buildCards 里一句指向旧广告区位置的过期注释。
+- **保留**：头部的「作者插件 / 插件版本」两页清单（那是独立功能，不在本次删除范围）；技能卡片上的 ext-url 委托（#dsb-cards 仍用）未动。
 - **验证**：
 ode --check 退出码 0；字符串级断言 dsb-set-promo / dsb-set-rec 残留 0、p-name 仅剩无关的 .dsb-mcp-name、#dsb-settings 仍以 </div> 正常闭合后接 #dsb-q。
 
