@@ -9,19 +9,12 @@
 
 DeepSeek Harness（DSH）桌面端 / 网页端插件：右下角一个「技」字悬浮球，点开即**技能与 MCP 浏览器**面板（四个 Tab：技能浏览 / 调用台账 / MCP / 市场 · MCP 市场，右上角 ? 快速上手帮助入口）——技能库秒级浏览、树状/平铺双视图、手动 + 关键词 + AI 三种分组（AI 分组带**结果缓存**与**计时浮窗**）、调用台账看板、**MCP 管理**（真实配置 / 状态 / 工具 / 调用统计 / 启停即时跟随 / 重连 / 卸载 / 导出，外加**本机 MCP 扫描**与**AI 修复**）、**市场 · MCP 市场**（官方 MCP Registry + 29 条精选免费目录、19 大类平铺分类带每类数量、网格/列表双模式、卡片逐字复刻技能卡、每条 MCP 用其自身真实图标、一键安装写入 `cordis.patch.yml` 并自动备份 / 一键卸载、仅免费筛选、24 小时磁盘缓存、与 MCP 页双向即时同步）、**滚动位置记忆**（关掉再打开回到原处，启停轮询也不跳顶）、130 款三球同步皮肤。**分组只是视图归档，绝不移动任何技能文件；AI 分组只读元数据，绝不读正文、绝不改技能。**
 
-![技能与 MCP 浏览器 · 01](docs/images/shot-01.png)
-![技能与 MCP 浏览器 · 02](docs/images/shot-02.png)
-![技能与 MCP 浏览器 · 03](docs/images/shot-03.png)
-![技能与 MCP 浏览器 · 04](docs/images/shot-04.png)
-![技能与 MCP 浏览器 · 05](docs/images/shot-05.png)
-![技能与 MCP 浏览器 · 06](docs/images/shot-06.png)
-![技能与 MCP 浏览器 · 07](docs/images/shot-07.png)
-![技能与 MCP 浏览器 · 08](docs/images/shot-08.png)
-![技能与 MCP 浏览器 · 09](docs/images/shot-09.png)
-![技能与 MCP 浏览器 · 10](docs/images/shot-10.png)
+![技能与 MCP 浏览器 · 插件市场更新提醒（本地 / npm 版本对照 · 一键检查更新）](docs/images/demo.gif)
 ![技能与 MCP 浏览器 · MCP 卡片网格](docs/images/shot-11.jpg)
-![技能与 MCP 浏览器 · 12 MCP 市场（全部免费 · 19 大类带数量 · 一键安装/卸载）](docs/images/shot-12.png)
-![技能与 MCP 浏览器 · 13 MCP 管理（十个 MCP · 已连接 8 个 · 191 个工具）](docs/images/shot-13.png)
+![技能与 MCP 浏览器 · 调用台账看板（调用数 / 成功率 / 逐技能排行）](docs/images/shot-06.png)
+![技能与 MCP 浏览器 · MCP 市场（全部免费 · 19 大类带数量 · 一键安装/卸载）](docs/images/shot-12.png)
+![技能与 MCP 浏览器 · AI 分组方案（确认后才写入）](docs/images/shot-05.png)
+![技能与 MCP 浏览器 · 技能浏览平铺视图](docs/images/shot-01.png)
 
 ## 功能一览
 
