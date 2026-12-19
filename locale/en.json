@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Skills & MCP Browser",
-    "description": "A floating ball opens a panel with Skills, Call Log, MCP and Market tabs: tree/flat views, manual, keyword and AI grouping, call statistics and trends, MCP management and market, and 130 ball skins. v2.5.0 adds Chinese, English, Japanese, Russian, Spanish, French, German and Portuguese UI that follows the DSH system language; controls wrap on narrow panels without clipping or horizontal scrolling. Adapts DSH kernel 0.3.0-rc.4."
+    "description": "A floating ball opens a panel with Skills, Call Log, MCP and Market tabs: tree/flat views, manual, keyword and AI grouping, call statistics and trends, MCP management and market, and 130 ball skins. v2.5.1 adds Chinese, English, Japanese, Russian, Spanish, French, German and Portuguese UI that follows the DSH system language; controls wrap on narrow panels without clipping or horizontal scrolling. Adapts DSH kernel 0.3.0-rc.4."
   }
 }

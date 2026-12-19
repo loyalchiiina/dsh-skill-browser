@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Navegador de habilidades e MCP",
-    "description": "Um botão flutuante abre um painel com as abas Habilidades, Registro, MCP e Mercado: visões em árvore e mosaico, agrupamento manual, por palavras-chave e por IA, estatísticas e tendências de chamadas, gestão de MCP, mercado e 130 temas. O v2.5.0 adiciona interface em chinês, inglês, japonês, russo, espanhol, francês, alemão e português conforme o idioma do sistema DSH; os botões quebram linha sem cortes nem rolagem horizontal em painéis estreitos. Compatível com o kernel do DSH 0.3.0-rc.4."
+    "description": "Um botão flutuante abre um painel com as abas Habilidades, Registro, MCP e Mercado: visões em árvore e mosaico, agrupamento manual, por palavras-chave e por IA, estatísticas e tendências de chamadas, gestão de MCP, mercado e 130 temas. O v2.5.1 adiciona interface em chinês, inglês, japonês, russo, espanhol, francês, alemão e português conforme o idioma do sistema DSH; os botões quebram linha sem cortes nem rolagem horizontal em painéis estreitos. Compatível com o kernel do DSH 0.3.0-rc.4."
   }
 }

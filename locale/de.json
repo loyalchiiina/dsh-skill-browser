@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Fähigkeiten & MCP",
-    "description": "Schwebende Kugel öffnet ein Panel mit den Tabs Fähigkeiten, Aufrufprotokoll, MCP und Markt: Baum- und Kartenansicht, manuelle, Stichwort- und KI-Gruppierung, Aufrufstatistik und Trends, MCP-Verwaltung, Markt und 130 Skins. v2.5.0 lokalisiert die Oberfläche auf Chinesisch, Englisch, Japanisch, Russisch, Spanisch, Französisch, Deutsch und Portugiesisch entsprechend der DSH-Systemsprache; Schaltflächen umbrechen auf schmalen Panels ohne Abschneiden oder horizontales Scrollen. Kompatibel mit dem DSH-Kernel 0.3.0-rc.4."
+    "description": "Schwebende Kugel öffnet ein Panel mit den Tabs Fähigkeiten, Aufrufprotokoll, MCP und Markt: Baum- und Kartenansicht, manuelle, Stichwort- und KI-Gruppierung, Aufrufstatistik und Trends, MCP-Verwaltung, Markt und 130 Skins. v2.5.1 lokalisiert die Oberfläche auf Chinesisch, Englisch, Japanisch, Russisch, Spanisch, Französisch, Deutsch und Portugiesisch entsprechend der DSH-Systemsprache; Schaltflächen umbrechen auf schmalen Panels ohne Abschneiden oder horizontales Scrollen. Kompatibel mit dem DSH-Kernel 0.3.0-rc.4."
   }
 }
