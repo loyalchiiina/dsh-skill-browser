@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Navigateur de compétences et MCP",
+    "description": "Bouton flottant ouvrant un panneau à quatre onglets : Compétences, Journal, MCP et Marché. Vues arborescente et mosaïque, regroupement manuel, par mots-clés et par IA, statistiques et tendances d’appels, gestion MCP, marché et 130 apparences. v2.5.0 ajoute une interface en chinois, anglais, japonais, russe, espagnol, français, allemand et portugais selon la langue système de DSH ; les boutons passent à la ligne sans coupure ni défilement horizontal sur les panneaux étroits. Compatible avec le noyau DSH 0.3.0-rc.4."
+  }
+}
