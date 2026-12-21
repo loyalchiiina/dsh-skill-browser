@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-browser",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "技能与 MCP 浏览器：悬浮球四页签（技能/调用台账/MCP/市场），130 款同步皮肤，八语界面（中英日俄西法德葡）随 DSH 系统语言自动切换，320px 窄屏不折行。适配 DSH 内核 0.3.0-rc.4。",
   "type": "module",
   "main": "lib/index.js",
